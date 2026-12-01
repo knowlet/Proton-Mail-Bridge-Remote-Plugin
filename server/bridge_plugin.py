@@ -222,7 +222,8 @@ async def list_folders(_params, _ctx):
                 if name.startswith('"'):
                     # Only IMAP quoted-pairs, not Python/Unicode escapes.
                     name = re.sub(r'\\(["\\])', r'\1', name[1:-1])
-                mailboxes.append(name)
+                if name:
+                    mailboxes.append(name)
         return sorted(mailboxes)
 
     try:

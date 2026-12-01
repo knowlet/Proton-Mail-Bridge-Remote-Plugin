@@ -109,6 +109,17 @@ class PluginTests(unittest.IsolatedAsyncioTestCase):
             "count": 4, "mailboxes": ['Folder "quoted"', r"Folder \n", r"Folder \u0041", "INBOX"],
         })
 
+    async def test_folder_listing_omits_empty_quoted_name(self):
+        client = MagicMock()
+        client.list.return_value = ("OK", [b'(\\Noselect) "/" ""'])
+
+        async def call(operation):
+            return operation(client)
+
+        with patch.object(plugin.upstream, "_imap_call", side_effect=call):
+            result = json.loads(await plugin.list_folders(None, SimpleNamespace()))
+        self.assertEqual(result, {"count": 0, "mailboxes": []})
+
     async def test_folder_listing_handles_empty_and_failed_responses(self):
         server = plugin.create_server(CONFIG)
         for response in [("OK", [None]), ("OK", []), ("NO", [b"private failure detail"])]:
