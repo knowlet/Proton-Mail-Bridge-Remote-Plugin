@@ -218,7 +218,7 @@ class ReadAttachmentContractTests(unittest.IsolatedAsyncioTestCase):
         raw = mixed_message(text_part("VISIBLE_BODY"), attached_message()).as_bytes()
         client = MagicMock()
         client.select.return_value = ("OK", [b"1"])
-        client.uid.return_value = ("OK", [(b"1 (BODY[] {123}", raw), b")"])
+        client.uid.return_value = ("OK", [(b"1 (BODY[] {123}", raw), b" UID 42)"])
 
         async def call(operation):
             return operation(client)
