@@ -1076,13 +1076,39 @@ async def proton_read_email(params: ReadEmailInput, ctx: Context) -> str:
         typ, data = client.uid("FETCH", params.uid, item)
         if typ != "OK" or not data:
             raise RuntimeError(f"message UID {params.uid} not found in {params.mailbox}")
-        # Unsolicited flag responses can precede the requested body literal.
-        # Missing literal data is a failed read, not a successfully empty mail.
+        # Another message's literal can precede the requested body, and the
+        # UID can follow that literal. A quoted empty value is an empty
+        # message; a missing value or NIL is a failed read.
+        attr = b"RFC822" if params.mark_seen else b"BODY[]"
+        uid_re = re.compile(br"(?<!\d)UID " + re.escape(params.uid.encode()) + br"(?!\d)")
+        literal_re = re.compile(re.escape(attr) + br" \{\d+\}$")
+        quoted_re = re.compile(re.escape(attr) + br' ""(?=[\s)]|$)')
+        body = None
+        matched = False
         for part in data:
-            if (isinstance(part, tuple) and len(part) >= 2
-                    and isinstance(part[1], (bytes, bytearray))):
-                return email.message_from_bytes(bytes(part[1]))
-        raise RuntimeError(f"message UID {params.uid} body not returned")
+            if isinstance(part, tuple):
+                raw_prefix = part[0] if part else b""
+                literal = part[1] if len(part) > 1 else None
+            elif isinstance(part, (bytes, bytearray)):
+                raw_prefix, literal = part, None
+            else:
+                continue
+            if not isinstance(raw_prefix, (bytes, bytearray)):
+                continue
+            prefix = bytes(raw_prefix)
+            if re.match(br"\d+ \(", prefix):
+                if matched and body is not None:
+                    break
+                body, matched = None, False
+            if uid_re.search(prefix):
+                matched = True
+            if body is None and isinstance(literal, (bytes, bytearray)) and literal_re.search(prefix):
+                body = bytes(literal)
+            elif body is None and literal is None and quoted_re.search(prefix):
+                body = b""
+        if not matched or body is None:
+            raise RuntimeError(f"message UID {params.uid} body not returned")
+        return email.message_from_bytes(body)
     try:
         msg = await _imap_call(_op)
         plain, html, attachments = _extract_body(msg)

@@ -7,11 +7,11 @@ literal. A preceding unsolicited FLAGS response instead caused it to parse empty
 bytes and return a successful empty email. A successful FETCH response containing
 only nonliteral data had the same misleading result.
 
-Walk response items to find a bytes/bytearray literal tuple, skipping nonliteral
-items. If no literal exists, fail through the existing sanitized plugin error
-path. An actual zero-length literal remains distinguishable from missing data.
+Select the requested UID's full-body value, including when the UID follows the
+literal. A {0} literal and a quoted empty BODY[] are empty messages. A
+missing value or NIL fails through the existing sanitized plugin error path.
 This retains readonly SELECT and BODY.PEEK[], and changes neither header-list
-fetches nor MIME extraction (separate open PRs #3 and #4).
+fetches nor MIME extraction (separate PRs #3 and #4).
 
 References:
 - Python imaplib FETCH response representation:
