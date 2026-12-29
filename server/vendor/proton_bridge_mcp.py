@@ -636,7 +636,9 @@ def _extract_body(msg: email.message.Message) -> Tuple[str, str, List[Dict[str, 
         charset = part.get_content_charset() or "utf-8"
         try:
             text = payload.decode(charset, errors="replace")
-        except LookupError:
+        except (LookupError, UnicodeError):
+            # Some registered codecs (e.g. IDNA) reject errors="replace".
+            # A malformed charset must not prevent reading the remaining body.
             text = payload.decode("utf-8", errors="replace")
         if ctype == "text/html":
             html_parts.append(text)
