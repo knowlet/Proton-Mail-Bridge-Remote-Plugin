@@ -4,7 +4,7 @@
 [miketigerblue/proton-bridge-mcp](https://github.com/miketigerblue/proton-bridge-mcp),
 commit `1ba655f2922faea6cee4f8098e30c4caaefb9255`, upstream version 0.3.0.
 The original MIT license is retained in `server/vendor/LICENSE`.
-One local patch makes body extraction stop at parts classified as attachments,
+A local patch makes body extraction stop at parts classified as attachments,
 including structured `message/rfc822` and `multipart/*` containers. Only the
 container's metadata is returned, not its descendants' content or metadata.
 For these containers, `size_bytes` is `null` because the parser has no decoded
@@ -35,6 +35,14 @@ value from the selected Keychain after writing. This avoids the 128-character
 limit of the native `getpass(3)` prompt used by SecurityTool's trailing `-w`.
 Apple's SecurityTool implementation is available in the
 [Security source](https://github.com/apple-oss-distributions/Security).
+
+## MIME charset fallback
+
+A local body-extraction patch uses the existing UTF-8 replacement fallback
+when a declared codec rejects the bytes or the requested error handler with
+a Unicode error, in addition to unknown codec names. Supported decoders still
+take precedence. The attachment boundary, header handling, mailbox access,
+and dependencies are unchanged.
 
 ## Native tunnel deployment
 
